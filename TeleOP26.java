@@ -1,19 +1,12 @@
-package org.firstinspires.ftc.teamcode;
+{
 
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.DcMotor;
-
-@TeleOp(name = "SubSystemsTeleOP26", group = "LinearOpMode")
-public class TeleOP26 extends LinearOpMode {
-
+    private boolean carsoualRunning = false;
     private boolean catapultRunning = false;
     private boolean lastCatapultButton = false;
-
-    private static final int CATAPULT_TICKS = 250;
-    private static final double CATAPULT_POWER = 0.85;
     public SubSystem26 subsystem26 = new SubSystem26();
     private double motorSpeed = 1;
+    private double RPMShot = -75;
+    private double RPMReturn = 72;
 
     // Intake variables
     private double intakePower = 0.0;
@@ -45,7 +38,11 @@ public class TeleOP26 extends LinearOpMode {
             telemetry.addData("Intake Power", intakePower);
             telemetry.addData("Saved Intake", savedIntakePower);
 
+            telemetry.addLine("---- Carousal ----");
+            telemetry.addData("Carousal Running", carsoualRunning);
+
             telemetry.addLine("---- Catapult ----");
+            telemetry.addData("Catapult Running", catapultRunning);
             telemetry.update();
         }
     }
@@ -96,37 +93,55 @@ public class TeleOP26 extends LinearOpMode {
     // Shooter control (67% manual response)
 
     private void adjustCarousel() {
-        subsystem26.intake.carouselMotor.setPower(gamepad2.a ? 0.2 : 0.0);
+
+        boolean Carbutton = gamepad2.a;
+        if (Carbutton && !lastCatapultButton && !catapultRunning) {
+            subsystem26.intake.carouselMotor.setPower(.50);
+
+
+            int current = subsystem26.intake.carouselMotor.getCurrentPosition();
+
+            subsystem26.intake.carouselMotor.setTargetPosition(current + 45);
+
+            subsystem26.intake.carouselMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+
+            carsoualRunning = true;
+        }
+        else {
+            carsoualRunning = false;
+        }
     }
 
     private void runAutomaticCatapult() {
-        boolean button = gamepad2.b;
+        boolean Catabutton = gamepad2.b;
+        boolean CatabuttonRelease = gamepad2.x;
 
-        if (button && !lastCatapultButton && !catapultRunning) {
+        if (Catabutton) {
+            subsystem26.catapult.catapultMotor.setPower(1);
 
-            int current = subsystem26.shooter.catapultMotor.getCurrentPosition();
+            int current = subsystem26.catapult.catapultMotor.getCurrentPosition();
 
-            subsystem26.shooter.catapultMotor.setTargetPosition(current + CATAPULT_TICKS);
+            subsystem26.catapult.catapultMotor.setTargetPosition((int) (current + RPMShot));
 
-            subsystem26.shooter.catapultMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+            subsystem26.catapult.catapultMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
 
-            subsystem26.shooter.catapultMotor.setPower(CATAPULT_POWER);
             catapultRunning = true;
         }
 
-        lastCatapultButton = button;
+        lastCatapultButton = CatabuttonRelease;
 
-        if (catapultRunning && !subsystem26.shooter.catapultMotor.isBusy()) {
+        if (lastCatapultButton) {
 
-            int current = subsystem26.shooter.catapultMotor.getCurrentPosition();
-            subsystem26.shooter.catapultMotor.setPower(-CATAPULT_POWER);
+            int current = subsystem26.catapult.catapultMotor.getCurrentPosition();
 
-            subsystem26.shooter.catapultMotor.setTargetPosition(current - CATAPULT_TICKS);
+            subsystem26.catapult.catapultMotor.setZeroPowerBehavior(subsystem26.catapult.catapultMotor.getZeroPowerBehavior());
+            
+            subsystem26.catapult.catapultMotor.setPower();
 
-            subsystem26.shooter.catapultMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+            subsystem26.catapult.catapultMotor.setTargetPosition((int) (current + RPMReturn));
 
-            subsystem26.shooter.catapultMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
+            subsystem26.catapult.catapultMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+            
             catapultRunning = false;
         }
     }
