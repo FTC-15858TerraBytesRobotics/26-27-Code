@@ -5,12 +5,13 @@
     private boolean lastCatapultButton = false;
     public SubSystem26 subsystem26 = new SubSystem26();
     private double motorSpeed = 1;
-    private double RPMShot = -75;
-    private double RPMReturn = 72;
+    private double RPMShot = -5000;
 
     // Intake variables
     private double intakePower = 0.0;
     private double savedIntakePower = 0.0;
+    private boolean lastCarouselNext = false;
+    private boolean lastCarouselPrev = false;
 
     public void runOpMode() {
         //----------------------------------------
@@ -93,56 +94,43 @@
     // Shooter control (67% manual response)
 
     private void adjustCarousel() {
+        boolean next = gamepad2.x;
+        boolean prev = gamepad2.b;
 
-        boolean Carbutton = gamepad2.a;
-        if (Carbutton && !lastCatapultButton && !catapultRunning) {
-            subsystem26.intake.carouselMotor.setPower(.50);
+            if (next && !lastCarouselNext) {
+                subsystem26.intake.indexCarousel(1);
+            }
+            if (prev && !lastCarouselPrev) {
+                subsystem26.intake.indexCarousel(-1);
+            }
 
+            lastCarouselNext = next;
+            lastCarouselPrev = prev;
 
-            int current = subsystem26.intake.carouselMotor.getCurrentPosition();
+            if (gamepad2.dpad_right) subsystem26.intake.nudgeCarousel(1);
+            if (gamepad2.dpad_left)  subsystem26.intake.nudgeCarousel(-1);
 
-            subsystem26.intake.carouselMotor.setTargetPosition(current + 45);
-
-            subsystem26.intake.carouselMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-
-            carsoualRunning = true;
-        }
-        else {
-            carsoualRunning = false;
-        }
+            subsystem26.intake.updateCarousel();
     }
 
     private void runAutomaticCatapult() {
-        boolean Catabutton = gamepad2.b;
-        boolean CatabuttonRelease = gamepad2.x;
+        boolean Catabutton = gamepad2.a;
+        boolean CatabuttonRelease = gamepad2.y;
 
         if (Catabutton) {
             subsystem26.catapult.catapultMotor.setPower(1);
-
             int current = subsystem26.catapult.catapultMotor.getCurrentPosition();
-
             subsystem26.catapult.catapultMotor.setTargetPosition((int) (current + RPMShot));
-
             subsystem26.catapult.catapultMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-
             catapultRunning = true;
         }
 
-        lastCatapultButton = CatabuttonRelease;
-
-        if (lastCatapultButton) {
-
-            int current = subsystem26.catapult.catapultMotor.getCurrentPosition();
-
-            subsystem26.catapult.catapultMotor.setZeroPowerBehavior(subsystem26.catapult.catapultMotor.getZeroPowerBehavior());
-            
-            subsystem26.catapult.catapultMotor.setPower();
-
-            subsystem26.catapult.catapultMotor.setTargetPosition((int) (current + RPMReturn));
-
-            subsystem26.catapult.catapultMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-            
+        if (CatabuttonRelease) {
+            subsystem26.catapult.catapultMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            subsystem26.catapult.catapultMotor.setPower(0);
+            subsystem26.catapult.catapultMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
             catapultRunning = false;
         }
+
     }
 }
