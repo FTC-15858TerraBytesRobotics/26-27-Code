@@ -1,11 +1,11 @@
 {
 
     private boolean carsoualRunning = false;
-    private boolean catapultRunning = false;
-    private boolean lastCatapultButton = false;
+    private boolean catapultCocked = false;
+    private boolean catapultLaunch = false;
     public SubSystem26 subsystem26 = new SubSystem26();
     private double motorSpeed = 1;
-    private double RPMShot = -5000;
+    private double RPMShot = -537.7;
 
     // Intake variables
     private double intakePower = 0.0;
@@ -43,7 +43,8 @@
             telemetry.addData("Carousal Running", carsoualRunning);
 
             telemetry.addLine("---- Catapult ----");
-            telemetry.addData("Catapult Running", catapultRunning);
+            telemetry.addData("Catapult Ready", catapultCocked);
+            telemetry.addData("Catapult Launching", catapultLaunch);
             telemetry.update();
         }
     }
@@ -89,8 +90,6 @@
     }
 
     //----------------------------------------
-    //SHOOTER
-    //----------------------------------------
     // Shooter control (67% manual response)
 
     private void adjustCarousel() {
@@ -118,19 +117,20 @@
         boolean CatabuttonRelease = gamepad2.y;
 
         if (Catabutton) {
-            subsystem26.catapult.catapultMotor.setPower(1);
+            subsystem26.catapult.catapultMotor.setPower(.75);
             int current = subsystem26.catapult.catapultMotor.getCurrentPosition();
             subsystem26.catapult.catapultMotor.setTargetPosition((int) (current + RPMShot));
             subsystem26.catapult.catapultMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-            catapultRunning = true;
+            catapultCocked = true;
+            catapultLaunch = false;
         }
 
         if (CatabuttonRelease) {
             subsystem26.catapult.catapultMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             subsystem26.catapult.catapultMotor.setPower(0);
             subsystem26.catapult.catapultMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-            catapultRunning = false;
+            catapultCocked = false;
+            catapultLaunch = true;
         }
-
     }
 }
